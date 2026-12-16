@@ -3,10 +3,11 @@
 # ==========================================
 
 x-images:
-  ollama-image: &ollama-image docker.io/ollama/ollama:0.32.15 
+  ollama-image: &ollama-image docker.io/ollama/ollama:latest # 0.32.15 
   hermes-image: &hermes-image docker.io/nousresearch/hermes-agent:latest   
-  open-webui-image: &open-webui-image ghcr.io/open-webui/open-webui:v0.11.4 #10/Oct/26
-  open-terminal-image: &open-terminal-image ghcr.io/open-webui/open-terminal:v0.14.0  #10/Oct/26
+  open-webui-image: &open-webui-image ghcr.io/open-webui/open-webui:latest #v0.11.4 - 10/Oct/26
+  open-terminal-image: &open-terminal-image ghcr.io/open-webui/open-terminal:0.14.0  #10/Oct/26
+  anythingllm-image: &anythingllm-image docker.io/mintplexlabs/anythingllm:latest
 
 x-volumes:
   # Utilitzem :z (minúscula) per permetre compartir carpetes
@@ -16,7 +17,10 @@ x-volumes:
   hermes-config: &hermes-config ./01-Volums/02_02-Agent-Hermes/config:/root/.hermes:Z
   webui-storage: &webui-storage ./01-Volums/03_01-Open-WebUI:/app/backend/data:Z
   terminal-storage: &terminal-storage ./01-Volums/03_02-Open-Terminal:/home/user:Z
-
+  anythingllm-storage: &anythingllm-storage ./01-Volums/04_01-AnythingLLM:/app/server/storage:Z
+  anythingllm-env: &anythingllm-env ./01-Volums/04_01-AnythingLLM/.env:/app/server/.env:Z
+  # Afegim les llibreries NVIDIA com a plantilla DRY
+  nvidia-libs: &nvidia-libs /usr/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:ro
 
 # ==========================================
 # 2. PLANTILLA
@@ -55,11 +59,14 @@ services:
   ollama-int:
     <<: *ollama-common
     container_name: ollama-pro-int
+    environment:
+      - OLLAMA_CONTEXT_LENGTH=8192
     profiles:
       - produccio-ha
       - hermes-interna
       - hermes-externa
       - produccio-ow
+      - produccio-al
       - aider
       - pi-runner
       - pi-runner-1
@@ -344,6 +351,48 @@ services:
       - pi-runner
     networks:
       - ia-net-interna
+
+
+
+  # ----------------------------------------
+  # 3.6 ANYTHINGLLM (substitut temporal d'Open WebUI, sense terminal)
+  # ----------------------------------------
+  anythingllm:
+    container_name: anythingllm-pro
+    profiles:
+      - produccio-al
+    image: *anythingllm-image
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - *anythingllm-storage
+      - *anythingllm-env
+    environment:
+      - STORAGE_DIR=/app/server/storage
+      - SERVER_PORT=3001
+      - JWT_SECRET=canvia-aquesta-clau-per-una-de-molt-llarga-i-aleatoria-64-chars
+      - DISABLE_TELEMETRY=true
+      # --- LLM (xat) ---
+      - LLM_PROVIDER=ollama
+      - OLLAMA_BASE_PATH=http://ollama:11434
+      - OLLAMA_MODEL_PREF=qwen2.5:7b          # ← posa un model que tinguis a models.json
+      - OLLAMA_MODEL_TOKEN_LIMIT=8192         # ← ha de quadrar amb OLLAMA_CONTEXT_LENGTH (§9)
+      # --- Embeddings (convertir documents en vectors) ---
+      - EMBEDDING_ENGINE=ollama
+      - EMBEDDING_BASE_PATH=http://ollama:11434
+      - EMBEDDING_MODEL_PREF=nomic-embed-text:latest
+      - EMBEDDING_MODEL_MAX_CHUNK_LENGTH=8192
+      # --- Base de dades vectorial (local, dins de storage) ---
+      - VECTOR_DB=lancedb
+    networks:
+      - ia-net-interna
+    depends_on:
+      ollama-int:
+        condition: service_healthy
+
+
+
 
 # ==========================================
 # 4. XARXES
