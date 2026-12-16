@@ -50,11 +50,21 @@ Thumbs.db
 01-Volums/03_02-Open-Terminal/*
 !01-Volums/03_02-Open-Terminal/.gitkeep
 
+
 # ------------------------------------------
-# 5. VOLUMS Overlay
+# 5. VOLUMS AnythingLLM
+# ------------------------------------------
+# Configs privades/sessions generades per AnythingLLM
+01-Volums/04_01-AnythingLLM/*
+!01-Volums/04_01-AnythingLLM/.env
+
+# ------------------------------------------
+# 6. VOLUMS Overlay
 # ------------------------------------------
 # Configs privades/sessions generades per Overlay
 03-Overlay_Space/*
 !03-Overlay_Space/.gitkeep
+
+
 
 
