@@ -1,5 +1,12 @@
 {
   "models": [
+    "laguna-xs-2.1:q4_K_M",
+    "qwen3.5:35b",
+    "qwen3:4b",
+    "d3:9b",
+    "d3:4b",
+    "flint:40b",
+    "embeddinggemma-2:440m-q8_0-text-vision",
     "inkling-2-mini:26b-a5b",
   ]
 }
