@@ -56,7 +56,7 @@ Thumbs.db
 # ------------------------------------------
 # Configs privades/sessions generades per AnythingLLM
 01-Volums/04_01-AnythingLLM/*
-!01-Volums/04_01-AnythingLLM/.env
+!01-Volums/04_01-AnythingLLM/.env.example
 
 # ------------------------------------------
 # 6. VOLUMS Overlay
